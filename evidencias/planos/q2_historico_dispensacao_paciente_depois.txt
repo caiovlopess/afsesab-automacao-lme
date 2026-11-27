@@ -1,0 +1,38 @@
+-- Histórico de dispensações de um paciente (mostrado em cada consulta)
+CREATE INDEX IF NOT EXISTS dispensacoes_item_data_idx ON app.dispensacoes (lme_item_id, dispensado_em)
+
+SELECT l.apac, m.descricao, d.mes_ref, d.quantidade, d.dispensado_em
+FROM app.lmes l
+JOIN app.lme_itens i    ON i.lme_id = l.id
+JOIN app.medicamentos m ON m.id = i.medicamento_id
+JOIN app.dispensacoes d ON d.lme_item_id = i.id
+WHERE l.paciente_id = 4242
+ORDER BY d.dispensado_em DESC
+
+Sort  (cost=26.83..26.83 rows=3 width=68) (actual time=0.018..0.018 rows=5 loops=1)
+  Sort Key: d.dispensado_em DESC
+  Sort Method: quicksort  Memory: 25kB
+  Buffers: shared hit=27
+  ->  Nested Loop  (cost=1.41..26.80 rows=3 width=68) (actual time=0.008..0.015 rows=5 loops=1)
+        Buffers: shared hit=27
+        ->  Nested Loop  (cost=0.98..25.66 rows=2 width=62) (actual time=0.006..0.010 rows=2 loops=1)
+              Buffers: shared hit=16
+              ->  Nested Loop  (cost=0.84..25.36 rows=2 width=26) (actual time=0.005..0.007 rows=2 loops=1)
+                    Buffers: shared hit=12
+                    ->  Index Scan using lmes_paciente_idx on lmes l  (cost=0.42..8.46 rows=2 width=22) (actual time=0.002..0.003 rows=2 loops=1)
+                          Index Cond: (paciente_id = 4242)
+                          Buffers: shared hit=4
+                    ->  Index Scan using lme_itens_lme_idx on lme_itens i  (cost=0.42..8.44 rows=1 width=20) (actual time=0.001..0.001 rows=1 loops=2)
+                          Index Cond: (lme_id = l.id)
+                          Buffers: shared hit=8
+              ->  Index Scan using medicamentos_pkey on medicamentos m  (cost=0.14..0.15 rows=1 width=44) (actual time=0.001..0.001 rows=1 loops=2)
+                    Index Cond: (id = i.medicamento_id)
+                    Buffers: shared hit=4
+        ->  Index Scan using dispensacoes_item_data_idx on dispensacoes d  (cost=0.42..0.55 rows=2 width=22) (actual time=0.001..0.002 rows=2 loops=2)
+              Index Cond: (lme_item_id = i.id)
+              Buffers: shared hit=11
+Planning:
+  Buffers: shared hit=36
+Planning Time: 0.224 ms
+Execution Time: 0.029 ms
+-- tempos das 7 execuções (ms): [0.026, 0.027, 0.029, 0.031, 0.031, 0.034, 0.038]

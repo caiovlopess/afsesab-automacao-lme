@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block conteudo %}
+<div class="card">
+  <div class="topo">Histórico de dispensações</div>
+  <div class="corpo">
+    <p style="color:#666">Paciente: {{ lme.nome }} &middot; APAC {{ lme.apac }} &middot; Status: {{ lme.status }}</p>
+    <table id="tabela-historico">
+      <thead><tr><th>Protocolo</th><th>Data</th><th>Mês</th><th>Medicamento</th><th>Quantidade</th><th>Operador</th></tr></thead>
+      <tbody>
+      {% for d in linhas %}
+        <tr><td>{{ d.id }}</td><td>{{ d.data | br }}</td><td>{{ d.mes }}</td><td>{{ d.medicamento }}</td><td>{{ d.quantidade }}</td><td>{{ d.operador }}</td></tr>
+      {% else %}
+        <tr><td colspan="6" style="text-align:center">Nenhuma dispensação registrada</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <p style="margin-top:20px"><a href="/lme/paciente/{{ lme.pid }}">&larr; Voltar para o paciente</a></p>
+  </div>
+</div>
+{% endblock %}

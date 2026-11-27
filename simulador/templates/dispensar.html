@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block conteudo %}
+{% if ok %}<div class="ok" id="msg-ok" role="status">Dispensação realizada com sucesso. Protocolo nº {{ ok }}</div>{% endif %}
+{% if erro %}<div class="erro" id="msg-erro" role="alert">{{ erro }}</div>{% endif %}
+{% if msg %}<div class="ok" id="msg-info" role="status">{{ msg }}</div>{% endif %}
+<form method="post" action="/dispensar/{{ lme.id }}" id="form-dispensar">
+<div class="card">
+  <div class="corpo">
+    <div style="color:#666;font-size:14px" id="cabecalho-lme" data-apac="{{ lme.apac }}" data-mes-atual="{{ mes }}">
+      Paciente: {{ lme.nome }} &middot; APAC {{ lme.apac }} &middot; Vigência {{ lme.vig_inicio | br }} a {{ lme.vig_fim | br }}
+      &middot; Mês atual da LME: {{ mes }}
+    </div>
+  </div>
+  {% for x in itens %}{% set it = x.it %}
+  <div class="corpo item-medicamento" data-item="{{ it.id }}" style="border-top:1px solid #eee">
+    <h3 class="nome-medicamento" style="font-weight:400;font-size:22px">{{ it.medicamento }}</h3>
+    <div style="display:flex;justify-content:space-between">
+      <div style="line-height:1.7">
+        Estoque(s): <span data-campo="estoque">{{ it.estoque }}</span><br>
+        Lote(s): <span data-campo="lote">{{ it.lote }}</span><br>
+        Data Vencimento: <span data-campo="lote_venc">{{ it.lote_venc | br }}</span><br>
+        Saldo Excedente Atual: 0
+      </div>
+      <div>
+        Tipo de dispensação:<br>
+        <label><input type="radio" name="tipo_{{ it.id }}" value="automatico" checked> Automático</label>
+        <label style="margin-left:18px"><input type="radio" name="tipo_{{ it.id }}" value="manual"
+               class="radio-manual" data-item="{{ it.id }}" data-med="{{ it.medicamento }}"> Manual</label>
+      </div>
+    </div>
+    <div class="grade3" style="margin-top:20px">
+      <b>Autorizado</b><b>Dispensar</b><b>Dispensações Anteriores</b>
+      {% for m in [1,2,3] %}
+        <div><div class="rot">Mês {{ m }}</div><div class="val" data-autorizado-mes="{{ m }}">{{ it['qtd_mes' ~ m] }}</div></div>
+        <div><div class="rot">Mês {{ m }}</div>
+          {% if m == mes %}
+            <input name="dispensar_{{ it.id }}_{{ m }}" id="dispensar_{{ it.id }}_{{ m }}" value="" readonly
+                   placeholder="Mês {{ m }}" aria-label="Dispensar mês {{ m }}">
+          {% else %}<div class="val">0</div>{% endif %}
+        </div>
+        <div><div class="rot">Mês {{ m }}</div>
+          <div class="val" data-anterior-mes="{{ m }}">{{ x.ant[m].data | br }} - Total Dispensado: {{ x.ant[m].total }}</div></div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endfor %}
+  <div class="corpo"><label class="campo">Observação <input name="observacao"></label></div>
+</div>
+<div class="card"><div class="corpo botoes">
+  <a href="/lme/paciente/{{ lme.pid }}">VOLTAR</a>
+  <button type="submit" formaction="/lme/{{ lme.id }}/renovar" formmethod="post"
+          {% if mes < 3 %}disabled style="color:#aaa"{% endif %}>GERAR FORMULÁRIO DE RENOVAÇÃO</button>
+  <a href="/historico/{{ lme.id }}">HISTÓRICO</a>
+  <a href="/rme/{{ lme.id }}" target="_blank">IMPRIMIR RME</a>
+  <button type="submit" formaction="/dispensar/{{ lme.id }}/estornar" formmethod="post" id="btn-estornar"
+          onclick="return confirm('Estornar a última dispensação deste mês?')">ESTORNAR</button>
+  <button type="submit" id="btn-dispensar" style="color:#26a69a">DISPENSAR</button>
+</div></div>
+</form>
+
+<dialog id="modal-manual">
+  <h3 style="font-weight:500;margin-top:0">Dispensação manual</h3>
+  <div id="modal-med" style="color:#555;margin-bottom:14px"></div>
+  <label class="campo">Quantidade <input id="qtd-manual" type="number" min="1" aria-label="Quantidade"></label>
+  <div style="margin-top:20px;text-align:right">
+    <button type="button" id="btn-cancelar-manual">Cancelar</button>
+    <button type="button" id="btn-confirmar-manual" style="background:#0b57a0;color:#fff;border:none;padding:8px 18px">Confirmar</button>
+  </div>
+</dialog>
+<script>
+  const modal = document.getElementById('modal-manual');
+  let itemAtual = null;
+  const mes = document.getElementById('cabecalho-lme').dataset.mesAtual;
+  document.querySelectorAll('.radio-manual').forEach(r => r.addEventListener('change', () => {
+    itemAtual = r.dataset.item;
+    document.getElementById('modal-med').textContent = r.dataset.med;
+    document.getElementById('qtd-manual').value = '';
+    modal.showModal();
+  }));
+  document.getElementById('btn-confirmar-manual').addEventListener('click', () => {
+    const q = document.getElementById('qtd-manual').value;
+    const campo = document.getElementById('dispensar_' + itemAtual + '_' + mes);
+    if (campo) campo.value = q;
+    modal.close();
+  });
+  document.getElementById('btn-cancelar-manual').addEventListener('click', () => modal.close());
+</script>
+{% endblock %}

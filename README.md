@@ -1,182 +1,224 @@
-# AF Copilot — Automação Inteligente de Consultas de LME (AFSESAB)
+# Automação de consulta e baixa de LME (CEAF) com IA local e banco seguro
 
-**Grupo:** Núcleo de Automação Farmacêutica
+**Autor:** Caio Victor Lopes Serra — matrícula 231071580
+**Disciplinas:** Inteligência Artificial; Segurança e Otimização de Banco de Dados
 
-**Integrantes:**
-
-- Caio Victor Lopes Serra — matrícula 231071580
-- Diógenes Santana — matrícula [PREENCHER]
-- Kleber Lucas — matrícula [PREENCHER]
-- Carlos Henrique Santos de Carvalho — matrícula 232070273
-
-**Disciplinas:** Projeto de Inteligência Artificial; Segurança e Otimização de Banco de Dados; Integração.
-
-**Repositório:** https://github.com/caiovlopess/afsesab-automacao-lme
-
-**Escopo:** projeto acadêmico com **somente dados fictícios/anonimizados**. Nenhuma chave, senha ou dado real de paciente é versionado. A integração com o AFSESAB real depende de autorização institucional.
+Projeto acadêmico. Todos os dados de pacientes são fictícios. Nenhuma senha, chave ou token
+fica no repositório (só o `.env.example`).
 
 ---
 
-## 1. Visão geral — o que mudou desde 27/10
+## 1. Problema
 
-A proposta inicial previa uma **aplicação web** com RPA e MongoDB. A regra da disciplina — **nada de SaaS, aplicação web ou site** — levou a uma arquitetura desktop. O resultado é um repositório com duas camadas complementares:
+Na farmácia do Componente Especializado (CEAF), para saber se um paciente pode retirar o
+medicamento, o atendente repete o mesmo caminho no sistema de gestão farmacêutica, paciente
+por paciente:
 
-| Camada | O que é | Onde está |
-|---|---|---|
-| **Aplicação principal (Fase 1)** | App desktop split-view: clone local do AFSESAB + copiloto de IA, com FastAPI, SQLite e RAG | `desktop-client/`, `ai-backend/`, `tools/` |
-| **Protótipo/evedências (complementar)** | Consulta autorizada em MongoDB, n8n, prompts versionados, fine-tuning, scripts de segurança e latência | `scripts/`, `n8n/`, `finetuning/`, `prompts/`, `docs/` |
+1. pesquisa o CNS ou CPF na listagem de LME;
+2. abre **Detalhar LME** para ver status e vigência;
+3. abre a tela de dispensação (ícone do prédio) para ver o autorizado e o já entregue no mês;
+4. abre **Imprimir RME** para conferir medicamento, lote e quantidades;
+5. para dar baixa: **Manual** → quantidade → **Confirmar** → **DISPENSAR**.
 
-O MongoDB **não foi abandonado**: ficou reservado para a Fase 2 (auditoria/cache), com `docker-compose.yml` e Repository Pattern preparados.
+Isso toma tempo no balcão e abre espaço para erro (entregar acima do saldo do mês, dispensar LME
+vencida ou aguardando avaliação).
 
----
+**O que o projeto faz:** um robô percorre esse caminho e extrai a situação da LME; um banco
+PostgreSQL guarda os dados com perfis, mascaramento, RLS e auditoria; uma IA local explica a
+situação e as regras; e a baixa só é executada depois que um farmacêutico aprova.
 
-## 2. Problema que o sistema resolve
+## 2. Regras do projeto
 
-Consultas individuais e repetitivas de LME consomem tempo da gestão farmacêutica e dificultam buscas por município, medicamento, vigência e status.
-
-- **Entrada:** pergunta em linguagem natural ou filtros de município, medicamento, vigência e status.
-- **Saída:** relação mínima de registros autorizados, estruturada.
-- **Maior risco:** acesso indevido, exposição de dados pessoais/clínicos e associação incorreta entre paciente e município.
-
----
-
-## 3. O que funciona hoje
-
-### Aplicação desktop (principal)
-
-- Split-view: ~70% clone local do AFSESAB / ~30% copiloto de IA.
-- Login local com sessão por token (PBKDF2) e RBAC: Farmacêutico / Administrador / Auditor.
-- 9 menus e 47 submenus com títulos e colunas próprios; 47/47 assinaturas distintas.
-- Resolvedor de LME: Autorizar / Faturar / Dispensar / Devolver, com gravação no SQLite e auditoria.
-- Copiloto: busca global, perguntas em linguagem natural, insights agregados e alertas operacionais.
-- RAG local (ChromaDB + sentence-transformers) com respostas instantâneas para protocolos conhecidos.
-- OCR multimodal para validação de receitas; PDFs de LME via ReportLab.
-- Auditoria append-only, exportação CSV/PDF restrita por perfil.
-- Sanitização LGPD zero-trust no Electron antes de qualquer envio; nenhuma chave no cliente.
-
-### Protótipo complementar
-
-- MongoDB 7 em Docker com 10.000 pacientes fictícios, views por cidade com CPF mascarado.
-- Roles e usuários de teste com privilégio mínimo; `audit_log` com usuário que só faz `insert`.
-- `scripts/consulta_ia.py`: consulta apenas as views permitidas, nega accessos fora do escopo e audita permitidos/negados.
-- Workflow do n8n exportado em `n8n/workflow_lme.json` + guia de montagem em `docs/guia_n8n.md`.
-- Prompts versionados (`prompts/v1.md`, `v2.md`, `CHANGELOG.md`).
-- Dataset sintético de fine-tuning (300 exemplos, 270 treino / 30 teste), notebook LoRA/Unsloth e avaliador.
-- Scripts de consultas lentas, medição de latência e testes de segurança/integração.
-
----
-
-## 4. Arquitetura ponta a ponta
-
-```text
-[ Clone AFSESAB / BrowserView ]
-   -> preload REA (MutationObserver) -> ipcRenderer
-   -> Electron Main (filtro LGPD zero-trust)
-   -> Sidebar (X-Internal-Auth-Token, CORS af://af-desktop)
-   -> FastAPI 127.0.0.1:8000 (Pydantic + autenticação + RBAC)
-        -> SQLite (SQLAlchemy): usuarios, LMEs, catalogo, sessoes, auditoria
-        -> ChromaDB: vetores dos protocolos (RAG)
-        -> Gemini: geracao e multimodal (somente no backend)
-   -> resposta estruturada na sidebar
-```
-
-O LLM **nunca acessa o banco diretamente**: ele interpreta e propõe filtros; o backend valida esquema, tipos e permissões antes de executar. Nenhuma chave de API existe no cliente.
-
----
-
-## 5. Estrutura do repositório
-
-```text
-afsesab-automacao-lme/
-├── desktop-client/     Electron 30 + TypeScript (app principal)
-├── ai-backend/         FastAPI, RAG, SQLite, seguranca, scripts
-├── tools/              Playwright / CDP (recon e validacao)
-├── docs/               relatorios, regras LME, plano de testes, evidencias, PDFs
-├── n8n/                workflow exportado + README
-├── finetuning/         dataset, notebook, avaliador, resultados
-├── prompts/            v1, v2 e CHANGELOG
-├── scripts/            CLI, seguranca, latencia, consultas lentas, rpa (stub)
-├── .github/workflows/  CI (pytest + npm build)
-├── requirements.txt    dependencias Python (app + prototipo)
-├── start.ps1           sobe backend + Electron
-└── smoke-test.ps1      valida health, RAG, 401 e 415
-```
-
----
-
-## 6. Como rodar
-
-### 6.1 Aplicação desktop (principal)
-
-```powershell
-# Backend
-cd ai-backend
-py -3.11 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r ..\requirements.txt
-.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
-
-# Electron (outro terminal)
-cd desktop-client
-npm install
-npm run build
-npm start -- --demo        # dados ficticios
-```
-
-**Tudo de uma vez**, na raiz: `.\start.ps1` (sobe o backend, espera `/health` e abre o Electron).
-
-### 6.2 Protótipo MongoDB / n8n (complementar)
-
-```powershell
-docker compose up -d
-python -m pip install -r requirements.txt
-python scripts/gerar_dados.py
-python scripts/seguranca.js
-```
-
-O guia completo do n8n está em `docs/guia_n8n.md`.
-
----
-
-## 7. Evidências por disciplina
-
-| Critério | Onde está |
+| Regra | Como foi atendida |
 |---|---|
-| Relatório de andamento (1–2 p.) | `docs/relatorio.md` |
-| README e como rodar | este arquivo |
-| Fluxo RAG ponta a ponta | `ai-backend/app/services/rag_service.py`, `docs/evidencias/01_split_view_lme_ia.png` |
-| Prompts versionados | `prompts/v1.md`, `v2.md`, `CHANGELOG.md` |
-| Casos de teste | `docs/casos_de_teste.md`, `ai-backend/tests/test_security.py`, `security_test.py` |
-| Fine-tuning (dataset + avaliador) | `finetuning/` |
-| Custo e latência | `scripts/medir_latencia.py`, `docs/evidencias/` |
-| Papéis e permissões | `docs/matriz_papeis.md`, `scripts/seguranca.js`, RBAC no backend |
-| Proteção de dado sensível | LGPD no Electron + RedactingFilter no backend + `docs/Relatorio-Seguranca-AF-Copilot.pdf` |
-| Base com volume | 12.000 usuários / 18.000 LMEs (SQLite) e 10.000 pacientes (MongoDB) |
-| Consultas lentas | `scripts/consultas_lentas.js`, `docs/evidencias/consulta_*.txt` |
-| IA × permissões + auditoria | `scripts/consulta_ia.py`, `docs/evidencias/integracao.txt`, `audit_logs` |
+| Nada de SaaS, aplicação web ou site | Tudo roda localmente em Docker. A interface é uma CLI. O LLM roda no Ollama, na própria máquina. Todas as portas ficam presas em `127.0.0.1`. |
+| Dados só fictícios ou anonimizados | O robô trabalha contra um **simulador local** das telas, com pacientes inventados. A base de volume é gerada por fórmula. |
+| Chaves e senhas fora do repositório | Senhas no `.env` e tokens em `tokens.local.json`, ambos no `.gitignore`. |
 
----
+O simulador (`simulador/`) não é o produto: é um dublê do sistema externo para testar o robô
+sem usar o sistema real nem dados reais. Ele reproduz a listagem de LME, a tela da LME do
+paciente, a dispensação (manual/automática, estorno, histórico), a renovação, a avaliação, o
+encerramento da LME e o recibo (RME).
 
-## 8. Segurança
+## 3. Arquitetura
 
-Chaves apenas em `.env` (gitignored); `.env.example` sem valores reais. CORS restrito a `af://af-desktop`, token local com `hmac.compare_digest`, Pydantic v2 com `extra="forbid"`, upload de 5 MB com validação de magic bytes, logs com redação de CPF/CNS/e-mail, ORM parametrizado, PromptGuard com 12 padrões, CPF mascarado nas views do MongoDB e auditoria append-only.
+```
+CLI ──► n8n (fluxos, lote) ──► Worker (API interna em 127.0.0.1:8001)
+                                 ├─► Robô Playwright ──► Simulador (dados fictícios)
+                                 ├─► Agente de IA: regras fixas + RAG (pgvector) + LLM local (Ollama)
+                                 └─► PostgreSQL: papéis, GRANT por coluna, RLS, DENY, auditoria
+```
 
----
+| Componente | Pasta | O que faz |
+|---|---|---|
+| Banco | `db/init/` | Schema, papéis e permissões, RLS, política restritiva (DENY), auditoria somente-inserção, carga de volume (1,6 milhão de linhas) |
+| Simulador | `simulador/` | FastAPI + SQLite com as telas usadas no dia a dia |
+| Robô | `robo/` | Playwright: consulta (situação, medicamentos, quantidades, vigência, RME) e baixa manual. Seletores isolados em `robo/seletores.py` |
+| Worker | `worker/` | Autentica o usuário pelo token, assume o papel dele no banco (`SET ROLE`) e coordena robô, IA e banco |
+| IA | `ia/` | Agente (regras + RAG + LLM + travas de saída), prompts versionados (v1, v2, v3), casos de teste, fine-tuning LoRA |
+| n8n | `n8n/` | Fluxo exportado: consulta, lote de pacientes, pergunta, propostas de baixa, auditoria |
+| CLI | `cli.py` | Interface do atendente, do farmacêutico e do auditor |
 
-## 9. Pendências
+Pontos de projeto:
 
-- Concluir a execução/validação dos casos C6–C8 do workflow do n8n (`n8n/workflow_lme.json` já exportado).
-- Salvar a medição de latência/custo em `docs/evidencias/latencia.txt`.
-- Executar o fine-tuning no Colab e preencher `finetuning/resultados.md` com números reais.
-- RPA no portal real depende de autorização institucional; há apenas contrato e stub em `scripts/rpa/`.
+- **A IA não tem permissão própria.** O worker conecta como `ia_agente` (NOINHERIT) e, depois de
+  conferir o token do usuário, faz `SET ROLE` para ele. Quem decide o que pode ser visto é o banco.
+- **A decisão "pode dispensar" é calculada por regra fixa** (status, vigência, saldo do mês). O LLM só
+  redige a explicação a partir dos dados e das regras recuperadas, e travas no código conferem a
+  resposta depois (documento e quantidades sempre vêm do banco).
+- **Baixa em três etapas:** atendente propõe → farmacêutico aprova (o banco impede aprovar a própria
+  proposta) → robô executa e confere saldo e estoque na tela antes de gravar.
 
-> Onde não há medição, o projeto declara pendente. Em segurança, evidência vale mais do que afirmação.
+## 4. Instalação (Windows + Docker Desktop)
 
----
+Pré-requisitos: Docker Desktop rodando ("Engine running") e Python 3.11 ou mais novo.
 
-## 10. Documentação adicional
+```powershell
+git clone https://github.com/caiovlopess/afsesab-automacao-lme
+cd afsesab-automacao-lme
+powershell -ExecutionPolicy Bypass -File .\iniciar.ps1
+```
 
-- `TECNOLOGIAS.txt` — inventário completo de tecnologias e versões.
-- `VALIDATION.md` — validação ponta a ponta (API, Electron e LGPD).
-- `docs/Relatorio-Seguranca-AF-Copilot.pdf` — relatório de segurança (6 páginas).
-- `docs/evidencias/LEGENDS.md` — legendas prontas para os prints.
-- `ai-backend/README.md`, `desktop-client/README.md`, `tools/README.md`.
+Na primeira execução o script cria o `.env` e abre o Bloco de Notas: troque as senhas (só
+letras e números), salve e rode o script de novo. Ele então:
+
+1. sobe os containers (`docker compose up -d --build`): banco, Ollama, simulador, worker e n8n;
+2. baixa os modelos locais (`qwen2.5:3b` e `nomic-embed-text`);
+3. cria o ambiente Python local (`.venv`) para a CLI e os testes;
+4. carrega a base de conhecimento do RAG e gera os tokens dos usuários (`tokens.local.json`);
+5. importa e publica o fluxo no n8n.
+
+A primeira subida baixa cerca de 5 GB e o banco leva alguns minutos para criar a carga de volume.
+
+Equivalente manual:
+```powershell
+copy .env.example .env      # editar as senhas
+docker compose up -d --build
+docker compose exec ollama ollama pull qwen2.5:3b
+docker compose exec ollama ollama pull nomic-embed-text
+python -m venv .venv; .\.venv\Scripts\pip install -r requirements.txt
+docker compose exec worker python -m ia.rag_ingest
+.\.venv\Scripts\python scripts\criar_tokens.py
+docker compose exec n8n n8n import:workflow --input=/workflows/lme_workflow.json
+docker compose exec n8n n8n publish:workflow --id=lmeAutomacao0001
+docker compose restart n8n
+```
+
+## 5. Como rodar
+
+Usuários de demonstração (cada um com seu token em `tokens.local.json`):
+
+| Usuário | Perfil | Unidade | Pode |
+|---|---|---|---|
+| `u_ana` | atendente | 1 | consultar com CPF/CNS mascarados, propor baixa |
+| `u_bruno` | atendente | 2 | o mesmo, só na unidade 2 (RLS) |
+| `u_carla` | farmacêutica | 1 | ver dados completos, aprovar ou rejeitar baixa |
+| `u_davi` | auditor | — | ler só a auditoria |
+| `u_eva` | sem perfil | — | nada |
+| `u_fabio` | atendente **suspenso** | 1 | nada (DENY por política restritiva, mesmo tendo o papel de atendente) |
+
+Pacientes do simulador usados nos testes:
+
+| CNS | Situação |
+|---|---|
+| 898000000000001 | LME vigente, mês 2, com saldo |
+| 898000000000002 | 3º mês já entregue, precisa renovar |
+| 898000000000003 | LME aguardando avaliação |
+| 898000000000004 | LME com dois medicamentos, mês 1 |
+| 898000000000005 | só LME encerrada |
+
+```powershell
+$py = ".\.venv\Scripts\python"
+& $py cli.py consultar --usuario u_ana --cns 898000000000001          # robô consulta; CPF mascarado
+& $py cli.py lote --usuario u_ana --cns 898000000000001 898000000000002 898000000000003
+& $py cli.py perguntar --usuario u_ana "A LME do CNS 898000000000001 pode ser dispensada hoje?"
+& $py cli.py propor --usuario u_ana --cns 898000000000001
+& $py cli.py aprovar --usuario u_ana --proposta 1                     # negado
+& $py cli.py aprovar --usuario u_carla --proposta 1                   # aprovado; robô dá a baixa
+& $py cli.py auditoria --usuario u_davi
+```
+`--direto` fala com o worker sem passar pelo n8n; `--json` mostra a resposta completa.
+
+Ver o robô com o navegador aberto:
+```powershell
+& $py -m playwright install chromium
+& $py -m robo.robo_lme consultar --cns 898000000000004 --rme --visivel
+```
+
+Simulador no navegador: http://localhost:8080 (usuário e senha do simulador estão no `.env`).
+
+### Testes e evidências
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\gerar_evidencias.ps1
+```
+
+| Comando | Gera |
+|---|---|
+| `scripts\banco_evidencias.py volume` | `evidencias/volume.md` |
+| `scripts\banco_evidencias.py lentas --resetar` | `evidencias/consultas_lentas.md` e `evidencias/planos/` |
+| `testes\test_permissoes.py` | `evidencias/permissoes.md` (matriz de papéis testada) |
+| `testes\test_ataques.py` | `evidencias/ataques.md` (escalonamento de privilégio e SQL Injection) |
+| `-m ia.testes.rodar_casos --prompt v3` | `evidencias/casos_teste_v3.md` (18 casos, prompt injection, custo por 1.000 usos e latência); `--prompt v1` e `v2` para comparar |
+| `testes\test_ia_perfis.py` | `evidencias/ia_por_perfil.md` (a mesma pergunta feita por cada perfil) |
+| `scripts\exportar_auditoria.py` | `evidencias/auditoria.md` (quem pediu, o que a IA consultou e respondeu) |
+| `scripts\verificar_segredos.py` | `evidencias/segredos.md` (repositório e fluxo do n8n sem segredos) |
+| `-m ia.finetune.avaliar --n 30` | `evidencias/finetune_comparacao.md` (base, base+RAG, ajustado, ajustado+RAG) |
+
+A leitura manual das respostas da IA está em `evidencias/revisao_manual.md`. Para medir o agente sem
+as travas de saída, suba o worker com `IA_TRAVAS=0`.
+
+Fine-tuning (opcional, roda em CPU):
+```powershell
+pip install torch --index-url https://download.pytorch.org/whl/cpu
+pip install -r ia\finetune\requirements.txt
+python -m ia.finetune.gerar_dados --treino 200 --teste 60
+python -m ia.finetune.treinar_lora --max-exemplos 200 --epocas 1
+python -m ia.finetune.avaliar --n 30
+```
+
+## 6. Segurança
+
+- **Papéis** (`db/init/sql/20_perfis.sql`): grupos `grp_atendente`, `grp_farmaceutico`, `grp_auditor`,
+  `grp_suspenso`; contas de serviço `ia_agente` (NOINHERIT), `robo_extrator`, `rag_carga`. GRANT mínimo,
+  por coluna quando necessário, e REVOKE explícito.
+- **DENY**: o PostgreSQL não tem o comando DENY. O equivalente usado é uma política RLS **restritiva**
+  (`nega_suspenso`), combinada com AND às demais: quem está em `grp_suspenso` não vê nem grava nada,
+  mesmo tendo GRANT por outro grupo.
+- **Mascaramento**: o atendente só tem GRANT em `cpf_mascarado` e `cns_mascarado`; a busca usa
+  `cpf_hash`/`cns_hash` (acha o paciente sem ler o documento).
+- **RLS**: cada usuário só enxerga as linhas da sua unidade.
+- **Autenticação**: o worker só assume o papel de um usuário depois de conferir o token pessoal
+  (o banco guarda só o SHA-256). Isso fechou o escalonamento de privilégio por personificação.
+- **Auditoria** (`audit.registros`): somente-inserção (nem o administrador apaga); quem conectou, em
+  nome de quem e quando são preenchidos pelo banco; guarda o que a IA consultou e o que ela respondeu,
+  com CPF/CNS trocados por hash.
+- **n8n**: o fluxo exportado não tem segredos e o n8n está configurado para não guardar o conteúdo
+  das execuções (o corpo dos pedidos tem o token e dados de paciente).
+
+## 7. Estrutura
+
+```
+db/init/              criação do banco (schema, papéis, RLS, DENY, carga de volume)
+simulador/            dublê local das telas (dados fictícios)
+robo/                 robô Playwright e seletores
+worker/               API interna, conexão com o banco por perfil, regras de negócio
+ia/                   agente, RAG, prompts versionados, base de conhecimento, casos de teste
+ia/finetune/          geração de dados, treino LoRA e comparação das 4 configurações
+n8n/                  fluxo exportado do n8n
+scripts/              tokens, evidências do banco, verificação de segredos, gerador do fluxo n8n
+testes/               testes de permissão e de ataques
+evidencias/           resultados das medições usadas no relatório
+cli.py                interface de linha de comando
+iniciar.ps1           sobe tudo no Windows
+gerar_evidencias.ps1  roda os testes e gera as evidências
+```
+
+## 8. Problemas comuns
+
+- **"failed to connect to the docker API"**: o Docker Desktop não está ligado.
+- **Porta 5432 ocupada** (PostgreSQL instalado no Windows): em `docker-compose.yml` troque para
+  `"127.0.0.1:5433:5432"` e coloque `DB_PORT=5433` no `.env`.
+- **"Connection refused" logo depois de subir**: o banco ainda está criando a carga; aguarde.
+- **Recomeçar do zero**: `docker compose down -v` e rode o `iniciar.ps1` de novo.
+- **IA lenta**: troque `LLM_MODELO` para `qwen2.5:1.5b` no `.env`.

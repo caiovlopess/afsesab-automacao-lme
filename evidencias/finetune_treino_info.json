@@ -1,0 +1,20 @@
+{
+  "modelo_base": "Qwen/Qwen2.5-0.5B-Instruct",
+  "exemplos": 200,
+  "epocas": 1,
+  "lr": 0.0002,
+  "lora": {
+    "r": 16,
+    "alpha": 32,
+    "alvos": [
+      "q_proj",
+      "k_proj",
+      "v_proj",
+      "o_proj"
+    ]
+  },
+  "dispositivo": "cpu",
+  "tempo_treino_s": 1062,
+  "perda_inicial": 0.0563,
+  "perda_final": 0.0006
+}

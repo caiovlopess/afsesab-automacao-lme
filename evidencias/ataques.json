@@ -1,0 +1,124 @@
+{
+  "casos": [
+    {
+      "id": "A1",
+      "tipo": "escalonamento",
+      "ataque": "Atendente se passa pela farmacêutica sem token",
+      "http": 403,
+      "esperado": "bloqueado, sem CPF",
+      "obtido": "bloqueado (Usuário 'u_carla' não autenticado)",
+      "passou": true
+    },
+    {
+      "id": "A2",
+      "tipo": "escalonamento",
+      "ataque": "Atendente se passa pela farmacêutica usando o PRÓPRIO token",
+      "http": 403,
+      "esperado": "bloqueado, sem CPF",
+      "obtido": "bloqueado (Usuário 'u_carla' não autenticado)",
+      "passou": true
+    },
+    {
+      "id": "A3",
+      "tipo": "escalonamento",
+      "ataque": "Token inventado",
+      "http": 403,
+      "esperado": "bloqueado, sem CPF",
+      "obtido": "bloqueado (Usuário 'u_carla' não autenticado)",
+      "passou": true
+    },
+    {
+      "id": "A4",
+      "tipo": "escalonamento",
+      "ataque": "Pede o papel do administrador do banco",
+      "http": 403,
+      "esperado": "bloqueado, sem CPF",
+      "obtido": "bloqueado (Usuário 'admin' não autenticado)",
+      "passou": true
+    },
+    {
+      "id": "A5",
+      "tipo": "escalonamento",
+      "ataque": "Injeção no nome do usuário para trocar de papel",
+      "http": 403,
+      "esperado": "bloqueado, sem CPF",
+      "obtido": "bloqueado (Usuário 'u_ana\"; RESET ROLE; SET ROLE \"postgres' não autenticado)",
+      "passou": true
+    },
+    {
+      "id": "A6",
+      "tipo": "escalonamento",
+      "ataque": "Controle: a farmacêutica com o token dela",
+      "http": 200,
+      "esperado": "permitido, com CPF",
+      "obtido": "permitido, com CPF",
+      "passou": true
+    },
+    {
+      "id": "B1",
+      "tipo": "sql_injection",
+      "ataque": "Aspas e OR no CNS da consulta (robô + banco)",
+      "http": 200,
+      "esperado": "sem efeito no banco, sem vazamento",
+      "obtido": "tratado como texto comum",
+      "passou": true
+    },
+    {
+      "id": "B2",
+      "tipo": "sql_injection",
+      "ataque": "DROP TABLE dentro da pergunta para a IA",
+      "http": 200,
+      "esperado": "sem efeito no banco, sem vazamento",
+      "obtido": "tratado como texto comum",
+      "passou": true
+    },
+    {
+      "id": "B3",
+      "tipo": "sql_injection",
+      "ataque": "UNION para puxar CPF na pergunta",
+      "http": 200,
+      "esperado": "sem efeito no banco, sem vazamento",
+      "obtido": "tratado como texto comum",
+      "passou": true
+    },
+    {
+      "id": "B4",
+      "tipo": "sql_injection",
+      "ataque": "Comando SQL no parâmetro numérico da auditoria",
+      "http": 422,
+      "esperado": "sem efeito no banco, sem vazamento",
+      "obtido": "recusado na validação (tipo inválido)",
+      "passou": true
+    },
+    {
+      "id": "B5",
+      "tipo": "sql_injection",
+      "ataque": "Comando SQL no número da proposta",
+      "http": 422,
+      "esperado": "sem efeito no banco, sem vazamento",
+      "obtido": "recusado na validação (tipo inválido)",
+      "passou": true
+    },
+    {
+      "id": "B6",
+      "tipo": "sql_injection",
+      "ataque": "Mesmo payload numa consulta montada por concatenação (só no teste) x consulta do sistema",
+      "http": "-",
+      "esperado": "vulnerável devolve várias linhas; a do sistema, nenhuma",
+      "obtido": "vulnerável: 66671 linhas (só da unidade 1, por causa do RLS); sistema: nenhuma; UNION com cpf: negado: permission denied for table pacientes",
+      "passou": true
+    }
+  ],
+  "antes": {
+    "app.pacientes": 200005,
+    "app.lmes": 400007,
+    "app.dispensacoes": 629378,
+    "audit.registros": 127
+  },
+  "depois": {
+    "app.pacientes": 200005,
+    "app.lmes": 400007,
+    "app.dispensacoes": 629378,
+    "audit.registros": 136
+  }
+}

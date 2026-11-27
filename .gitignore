@@ -1,35 +1,18 @@
-# Segredos — nunca versionar
+# segredos
 .env
-.env.*
-!.env.example
-auth_token
-*.key
+tokens.local.json
 *.pem
+*.key
 
-# Ambientes virtuais e dependências
-.venv/
-venv/
-node_modules/
+# dados locais / gerados
+*.db
+evidencias/robo/
+ia/finetune/saida/
+ia/finetune/dados/
 __pycache__/
 *.pyc
-.pytest_cache/
-*.egg-info/
+.venv/
+venv/
 
-# Build e artefatos locais
-dist/
-release/
-*.exe
-*.lnk
-*.log
-Thumbs.db
-.DS_Store
-
-# Banco de dados local e token (são recriados pelos scripts de seed)
-*.db
-ai-backend/runtime/*
-!ai-backend/runtime/.gitkeep
-
-# Dump pesado de engenharia reversa do portal real (mantido apenas localmente)
-tools/recon/src/
-tools/recon/js/
-tools/recon/css/
+# NUNCA versionar prints/dados do sistema real
+prints_reais/

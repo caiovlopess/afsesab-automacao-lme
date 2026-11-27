@@ -1,43 +1,92 @@
-services:
-  mongo:
-    image: mongo:7
-    container_name: lme-mongo
-    restart: unless-stopped
-    ports:
-      - "27018:27017"
-    environment:
-      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USER}
-      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD}
-      TEST_FARMACEUTICO_SAI_PASSWORD: ${TEST_FARMACEUTICO_SAI_PASSWORD:-}
-      TEST_AUDITOR_PASSWORD: ${TEST_AUDITOR_PASSWORD:-}
-      TEST_IA_PASSWORD: ${TEST_IA_PASSWORD:-}
-      TEST_WORKFLOW_AUDIT_PASSWORD: ${TEST_WORKFLOW_AUDIT_PASSWORD:-}
-    volumes:
-      - mongo_data:/data/db
-      - ./scripts:/scripts:ro
+# Tudo roda LOCALMENTE. Todas as portas ficam presas em 127.0.0.1 (nada exposto na rede).
+# Senhas vêm do arquivo .env (copie de .env.example). O .env está no .gitignore.
+name: lme-automacao
 
-  n8n:
-    image: n8nio/n8n
-    container_name: lme-n8n
-    restart: unless-stopped
-    ports:
-      - "5678:5678"
+services:
+  db:
+    image: pgvector/pgvector:pg16
     environment:
-      GENERIC_TIMEZONE: America/Bahia
+      POSTGRES_USER: ${PG_ADMIN_USER}
+      POSTGRES_PASSWORD: ${PG_ADMIN_PASSWORD}
+      POSTGRES_DB: farmacia
+      IA_AGENTE_PASSWORD: ${IA_AGENTE_PASSWORD}
+      ROBO_PASSWORD: ${ROBO_PASSWORD}
+      RAG_PASSWORD: ${RAG_PASSWORD}
+      TZ: America/Bahia
+      PGTZ: America/Bahia
+    ports: ["127.0.0.1:5432:5432"]
     volumes:
-      - n8n_data:/home/node/.n8n
-      - ./docs/regras_lme:/home/node/regras_lme:ro
+      - pgdata:/var/lib/postgresql/data
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${PG_ADMIN_USER} -d farmacia"]
+      interval: 5s
+      retries: 60
 
   ollama:
-    image: ollama/ollama
-    container_name: lme-ollama
-    restart: unless-stopped
-    ports:
-      - "127.0.0.1:11434:11434"
+    image: ollama/ollama:latest
+    ports: ["127.0.0.1:11434:11434"]
+    volumes: [ollama:/root/.ollama]
+
+  simulador:
+    build: ./simulador
+    environment:
+      SIM_USUARIO: ${SIM_USUARIO}
+      SIM_SENHA: ${SIM_SENHA}
+      SIM_DB: /data/afsesab_sim.db
+      TZ: America/Bahia
+    ports: ["127.0.0.1:8080:8080"]
+    volumes: [simdata:/data]
+
+  worker:
+    build:
+      context: .
+      dockerfile: worker/Dockerfile
+    environment:
+      DB_HOST: db
+      IA_AGENTE_PASSWORD: ${IA_AGENTE_PASSWORD}
+      ROBO_PASSWORD: ${ROBO_PASSWORD}
+      RAG_PASSWORD: ${RAG_PASSWORD}
+      SIM_URL: http://simulador:8080
+      SIM_USUARIO: ${SIM_USUARIO}
+      SIM_SENHA: ${SIM_SENHA}
+      OLLAMA_URL: http://ollama:11434
+      LLM_MODELO: ${LLM_MODELO:-qwen2.5:3b}
+      EMBED_MODELO: ${EMBED_MODELO:-nomic-embed-text}
+      PROMPT_VERSAO: ${PROMPT_VERSAO:-v3}
+      ROBO_GRAVAR_VIDEO: ${ROBO_GRAVAR_VIDEO:-1}
+      ROBO_PRINTS: ${ROBO_PRINTS:-1}
+      EVIDENCIAS_DIR: /app/evidencias
+      TZ: America/Bahia
+    ports: ["127.0.0.1:8001:8001"]
     volumes:
-      - ollama_data:/root/.ollama
+      - ./evidencias:/app/evidencias
+    depends_on:
+      db: {condition: service_healthy}
+      simulador: {condition: service_started}
+
+  n8n:
+    image: n8nio/n8n:latest
+    environment:
+      GENERIC_TIMEZONE: America/Bahia
+      TZ: America/Bahia
+      N8N_DIAGNOSTICS_ENABLED: "false"
+      N8N_PERSONALIZATION_ENABLED: "false"
+      N8N_SECURE_COOKIE: "false"
+      N8N_LISTEN_ADDRESS: 0.0.0.0
+      # o n8n não guarda o conteúdo das execuções: o corpo dos pedidos tem o
+      # token do usuário e dados de paciente, que não devem ficar no banco do n8n
+      EXECUTIONS_DATA_SAVE_ON_SUCCESS: none
+      EXECUTIONS_DATA_SAVE_ON_ERROR: none
+      EXECUTIONS_DATA_SAVE_MANUAL_EXECUTIONS: "false"
+    ports: ["127.0.0.1:5678:5678"]
+    volumes:
+      - n8ndata:/home/node/.n8n
+      - ./n8n:/workflows:ro
+    depends_on: [worker]
 
 volumes:
-  mongo_data:
-  n8n_data:
-  ollama_data:
+  pgdata:
+  ollama:
+  simdata:
+  n8ndata:

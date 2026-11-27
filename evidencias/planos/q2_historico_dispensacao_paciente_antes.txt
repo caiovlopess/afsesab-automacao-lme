@@ -1,0 +1,45 @@
+-- Histórico de dispensações de um paciente (mostrado em cada consulta)
+SELECT l.apac, m.descricao, d.mes_ref, d.quantidade, d.dispensado_em
+FROM app.lmes l
+JOIN app.lme_itens i    ON i.lme_id = l.id
+JOIN app.medicamentos m ON m.id = i.medicamento_id
+JOIN app.dispensacoes d ON d.lme_item_id = i.id
+WHERE l.paciente_id = 4242
+ORDER BY d.dispensado_em DESC
+
+Gather Merge  (cost=11120.37..11120.60 rows=2 width=68) (actual time=51.883..52.863 rows=5 loops=1)
+  Workers Planned: 2
+  Workers Launched: 2
+  Buffers: shared hit=6658
+  ->  Sort  (cost=10120.35..10120.35 rows=1 width=68) (actual time=45.721..45.727 rows=2 loops=3)
+        Sort Key: d.dispensado_em DESC
+        Sort Method: quicksort  Memory: 25kB
+        Buffers: shared hit=6658
+        Worker 0:  Sort Method: quicksort  Memory: 25kB
+        Worker 1:  Sort Method: quicksort  Memory: 25kB
+        ->  Nested Loop  (cost=25.52..10120.34 rows=1 width=68) (actual time=19.128..45.699 rows=2 loops=3)
+              Buffers: shared hit=6642
+              ->  Hash Join  (cost=25.38..10120.18 rows=1 width=32) (actual time=19.114..45.670 rows=2 loops=3)
+                    Hash Cond: (d.lme_item_id = i.id)
+                    Buffers: shared hit=6631
+                    ->  Parallel Seq Scan on dispensacoes d  (cost=0.00..9111.39 rows=262239 width=22) (actual time=0.006..17.327 rows=209791 loops=3)
+                          Buffers: shared hit=6489
+                    ->  Hash  (cost=25.36..25.36 rows=2 width=26) (actual time=1.409..1.412 rows=2 loops=3)
+                          Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                          Buffers: shared hit=46
+                          ->  Nested Loop  (cost=0.84..25.36 rows=2 width=26) (actual time=1.398..1.406 rows=2 loops=3)
+                                Buffers: shared hit=46
+                                ->  Index Scan using lmes_paciente_idx on lmes l  (cost=0.42..8.46 rows=2 width=22) (actual time=0.023..0.024 rows=2 loops=3)
+                                      Index Cond: (paciente_id = 4242)
+                                      Buffers: shared hit=20
+                                ->  Index Scan using lme_itens_lme_idx on lme_itens i  (cost=0.42..8.44 rows=1 width=20) (actual time=0.687..0.688 rows=1 loops=6)
+                                      Index Cond: (lme_id = l.id)
+                                      Buffers: shared hit=26
+              ->  Index Scan using medicamentos_pkey on medicamentos m  (cost=0.14..0.15 rows=1 width=44) (actual time=0.011..0.011 rows=1 loops=5)
+                    Index Cond: (id = i.medicamento_id)
+                    Buffers: shared hit=11
+Planning:
+  Buffers: shared hit=28
+Planning Time: 0.591 ms
+Execution Time: 52.928 ms
+-- tempos das 7 execuções (ms): [49.736, 52.925, 52.928, 54.047, 54.056, 54.863, 56.896]

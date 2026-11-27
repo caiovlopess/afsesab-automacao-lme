@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block conteudo %}
+<div class="card">
+  <div class="topo">Listagem</div>
+  <div class="corpo">
+    <form method="get" action="/lme" id="form-busca">
+      <input type="hidden" name="buscar" value="1">
+      <div class="campos">
+        <label class="campo">Nome do Paciente <input name="nome" value="{{ nome }}" aria-label="Nome do Paciente"></label>
+        <label class="campo">CNS <input name="cns" value="{{ cns }}" aria-label="CNS"></label>
+        <label class="campo">CPF <input name="cpf" value="{{ cpf }}" aria-label="CPF"></label>
+      </div>
+      <div style="text-align:right;margin-top:16px">
+        <button class="btn-buscar" type="submit" title="Pesquisar" aria-label="Pesquisar">&#128269;</button>
+      </div>
+    </form>
+  </div>
+</div>
+<div class="card">
+  <div class="corpo">
+    <table id="tabela-pacientes">
+      <thead><tr><th>Nome</th><th>CPF</th><th>CNS</th><th>Data de Nascimento</th><th>Nome da Mãe</th><th>Ações</th></tr></thead>
+      <tbody>
+      {% if resultados %}
+        {% for p in resultados %}
+        <tr>
+          <td>{{ p.nome }}</td><td>{{ p.cpf | cpf }}</td><td>{{ p.cns }}</td>
+          <td>{{ p.data_nasc | br }}</td><td>{{ p.nome_mae }}</td>
+          <td><a class="acao" href="/lme/paciente/{{ p.id }}" title="Detalhar LME" aria-label="Detalhar LME">&#128100;</a></td>
+        </tr>
+        {% endfor %}
+      {% else %}
+        <tr><td colspan="6" style="text-align:center">Nenhum registro encontrado</td></tr>
+      {% endif %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

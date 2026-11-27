@@ -1,7 +1,0 @@
-.env
-runtime/
-vector_store/*
-!vector_store/.gitkeep
-__pycache__/
-*.pyc
-.venv/

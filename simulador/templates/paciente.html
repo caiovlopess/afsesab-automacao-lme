@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block conteudo %}
+{% if msg %}<div class="ok" role="status">{{ msg }}</div>{% endif %}
+{% if erro %}<div class="erro" role="alert">{{ erro }}</div>{% endif %}
+<div class="card">
+  <div class="topo">Listagem</div>
+  <div class="corpo" id="dados-paciente">
+    <h2 style="font-weight:400">Paciente</h2>
+    <div class="campos" style="grid-template-columns:1fr 1fr">
+      <div><div class="rot" style="font-size:13px;color:#666">Nome</div><div data-campo="nome" style="font-size:19px">{{ pac.nome }}</div></div>
+      <div><div style="font-size:13px;color:#666">Data de Nascimento</div><div data-campo="data_nasc" style="font-size:19px">{{ pac.data_nasc | br }}</div></div>
+      <div><div style="font-size:13px;color:#666">CNS</div><div data-campo="cns" style="font-size:19px">{{ pac.cns }}</div></div>
+      <div><div style="font-size:13px;color:#666">CPF</div><div data-campo="cpf" style="font-size:19px">{{ pac.cpf | cpf }}</div></div>
+    </div>
+  </div>
+  <div class="corpo">
+    <h2 style="font-weight:400">LME</h2>
+    <table id="tabela-lme">
+      <thead><tr><th>CID</th><th>APAC</th><th>Estabelecimento</th><th>Medicamento</th><th>Vigência</th><th>Versão</th><th>Status</th><th>Ações</th></tr></thead>
+      <tbody>
+      {% for l in lmes %}
+      <tr data-apac="{{ l.apac }}">
+        <td>{{ l.cid }}</td>
+        <td>{{ l.apac }}</td>
+        <td>{{ l.estabelecimento }}</td>
+        <td>
+          <details><summary>{{ itens[l.id]|length }} medicamento{{ 's' if itens[l.id]|length > 1 }}</summary>
+            <ul class="lista-meds">{% for it in itens[l.id] %}<li>{{ it.medicamento }}</li>{% endfor %}</ul>
+          </details>
+        </td>
+        <td class="vigencia">{{ l.vig_inicio | br }} Até {{ l.vig_fim | br }}</td>
+        <td>{{ l.versao }}</td>
+        <td class="status">{{ l.status }}</td>
+        <td>
+          {% if l.status == "Em Dispensação" %}
+          <a class="acao" href="/dispensar/{{ l.id }}" title="Dispensar" aria-label="Dispensar">&#127970;</a>
+          {% endif %}
+          <a class="acao" href="/rme/{{ l.id }}" target="_blank" title="Imprimir RME" aria-label="Imprimir RME">&#128424;</a>
+          <a class="acao" href="/historico/{{ l.id }}" title="Histórico" aria-label="Histórico">&#128339;</a>
+          <div class="mini">
+          {% if l.status == "Em Dispensação" %}
+            <form method="post" action="/lme/{{ l.id }}/renovar"><button title="Renovar LME">Renovar</button></form>
+            <form method="post" action="/lme/{{ l.id }}/encerrar" onsubmit="return confirm('Encerrar a LME {{ l.apac }}?')"><button title="Encerrar LME">Encerrar</button></form>
+          {% elif l.status == "Aguardando Avaliação" %}
+            <form method="post" action="/lme/{{ l.id }}/avaliar"><input type="hidden" name="decisao" value="autorizar"><button title="Autorizar LME">Autorizar</button></form>
+            <form method="post" action="/lme/{{ l.id }}/avaliar"><input type="hidden" name="decisao" value="devolver"><button title="Devolver LME">Devolver</button></form>
+            <form method="post" action="/lme/{{ l.id }}/avaliar"><input type="hidden" name="decisao" value="indeferir"><button title="Indeferir LME">Indeferir</button></form>
+          {% elif l.status in ("LME Encerrado", "Devolvida", "Indeferida") %}
+            <form method="post" action="/lme/{{ l.id }}/renovar"><button title="Nova LME">Nova LME</button></form>
+          {% endif %}
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,614 @@
+{
+  "id": "lmeAutomacao0001",
+  "name": "LME - Automação (projeto IA + Segurança)",
+  "nodes": [
+    {
+      "name": "Webhook: Consulta LME",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "cfaf4b0a-3e38-43f2-8127-6eae0936bc04",
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "lme-consulta",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "581a0e06-667e-415c-ab66-f1326d6ff4da"
+    },
+    {
+      "name": "Worker: Consulta LME",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        260,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://worker:8001/consultar",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body) }}",
+        "options": {
+          "timeout": 300000,
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
+      },
+      "id": "992c5c64-331c-4f80-bd38-35b6f8d372a9"
+    },
+    {
+      "name": "Responder: Consulta LME",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        520,
+        0
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json) }}",
+        "options": {}
+      },
+      "id": "8c703839-83df-470f-af04-2c81260940c4"
+    },
+    {
+      "name": "Webhook: Pergunta IA",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        200
+      ],
+      "webhookId": "63dfcfc2-7d9c-4683-a69a-2657d4f6d13a",
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "ia-pergunta",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "c174fb9d-33a7-450a-a719-6c32c525ac98"
+    },
+    {
+      "name": "Worker: Pergunta IA",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        260,
+        200
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://worker:8001/perguntar",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body) }}",
+        "options": {
+          "timeout": 300000,
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
+      },
+      "id": "9946f04b-55f6-47c7-93ff-7b86aeaffdd6"
+    },
+    {
+      "name": "Responder: Pergunta IA",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        520,
+        200
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json) }}",
+        "options": {}
+      },
+      "id": "3f7c3806-0fef-49c1-8042-cc9d2f83e789"
+    },
+    {
+      "name": "Webhook: Propor baixa",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        400
+      ],
+      "webhookId": "f33abae3-9be9-4845-88cd-261593550360",
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "baixa-propor",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "ec0211f7-8267-44ed-aff9-cbd9357c017e"
+    },
+    {
+      "name": "Worker: Propor baixa",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        260,
+        400
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://worker:8001/baixa/propor",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body) }}",
+        "options": {
+          "timeout": 300000,
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
+      },
+      "id": "6066800a-49c7-457c-ab46-ac6751edd52e"
+    },
+    {
+      "name": "Responder: Propor baixa",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        520,
+        400
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json) }}",
+        "options": {}
+      },
+      "id": "7c081f10-7057-434b-9fac-452ce7d9fd0b"
+    },
+    {
+      "name": "Webhook: Listar propostas",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        600
+      ],
+      "webhookId": "8976626b-5da7-4d27-89e2-dcb5cef9be74",
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "baixa-pendentes",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "45c583f3-4c0c-4382-9224-6942ddceb33a"
+    },
+    {
+      "name": "Worker: Listar propostas",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        260,
+        600
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://worker:8001/baixa/pendentes",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body) }}",
+        "options": {
+          "timeout": 300000,
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
+      },
+      "id": "376fd022-d90e-43ae-b8e5-74d571b272d3"
+    },
+    {
+      "name": "Responder: Listar propostas",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        520,
+        600
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json) }}",
+        "options": {}
+      },
+      "id": "cd1820e6-7657-4968-bd56-17526256f81e"
+    },
+    {
+      "name": "Webhook: Decidir baixa",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        800
+      ],
+      "webhookId": "6e78b48f-0915-4939-8167-579f8f066fa9",
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "baixa-decidir",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "f8f3fe33-421a-437a-825e-21a8c040d703"
+    },
+    {
+      "name": "Worker: Decidir baixa",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        260,
+        800
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://worker:8001/baixa/decidir",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body) }}",
+        "options": {
+          "timeout": 300000,
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
+      },
+      "id": "4ee3209d-b689-4359-adff-f0bf679af301"
+    },
+    {
+      "name": "Responder: Decidir baixa",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        520,
+        800
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json) }}",
+        "options": {}
+      },
+      "id": "a7aaf423-fb79-418b-aee0-78c551a8fa2c"
+    },
+    {
+      "name": "Webhook: Auditoria",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        1000
+      ],
+      "webhookId": "c8095a4e-3cce-4d2f-ab40-ebf620bf3f8c",
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "auditoria",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "4f1b37c7-588f-4232-953a-0d3de397e91c"
+    },
+    {
+      "name": "Worker: Auditoria",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        260,
+        1000
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://worker:8001/auditoria",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body) }}",
+        "options": {
+          "timeout": 300000,
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
+      },
+      "id": "b4b61c01-9428-4611-9eed-ebb8232fcdc7"
+    },
+    {
+      "name": "Responder: Auditoria",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        520,
+        1000
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json) }}",
+        "options": {}
+      },
+      "id": "e7c3c950-bc8d-4957-a577-afa1f45994ce"
+    },
+    {
+      "name": "Webhook: Lote de pacientes",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        1200
+      ],
+      "webhookId": "cb11016e-ca4b-4442-a3bd-fdbf101e691b",
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "lme-lote",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "4302ba9a-aaeb-41bb-a11d-b892f8ef1691"
+    },
+    {
+      "name": "Separar CNS",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        1200
+      ],
+      "parameters": {
+        "jsCode": "const b = $input.first().json.body;\nconst lista = Array.isArray(b.cns) ? b.cns : String(b.cns).split(/[\\s,;]+/);\nreturn lista.filter(c => c).map(c => ({ json: { usuario: b.usuario, token: b.token, cns: c } }));"
+      },
+      "id": "889995be-1c8c-4665-af62-fa0e76c53040"
+    },
+    {
+      "name": "Worker: Consultar cada CNS",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        1200
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://worker:8001/consultar",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ usuario: $json.usuario, token: $json.token, cns: $json.cns }) }}",
+        "options": {
+          "timeout": 300000,
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
+      },
+      "id": "e127c94f-2ecf-4056-9388-0c07d01d9e38"
+    },
+    {
+      "name": "Resumo do lote",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        1200
+      ],
+      "parameters": {
+        "jsCode": "const itens = $input.all().map(i => i.json);\nconst linhas = itens.map(r => {\n  if (r.permitido === false || r.detail) return { erro: (r.detail && r.detail.erro) || r.erro || r.detail };\n  const vig = (r.analise || []).filter(a => a.status === 'Em Dispensação');\n  return {\n    paciente: r.paciente ? r.paciente.nome : null,\n    encontrado: r.encontrado_no_sistema,\n    tempo_robo_s: r.tempo_robo_s,\n    lmes: vig.map(a => ({ apac: a.apac, medicamento: a.medicamento, mes: a.mes_atual,\n                          saldo: a.saldo_mes_atual, pode_dispensar: a.pode_dispensar, motivo: a.motivo,\n                          renovar: a.precisa_renovar })),\n  };\n});\nconst tempo = itens.reduce((s, r) => s + (r.tempo_robo_s || 0), 0);\nreturn [{ json: { total: itens.length, tempo_total_robo_s: Math.round(tempo * 100) / 100, pacientes: linhas } }];"
+      },
+      "id": "55a1ffcc-f3a5-4392-9527-04d5fba90f7f"
+    },
+    {
+      "name": "Responder: Lote",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        880,
+        1200
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json) }}",
+        "options": {}
+      },
+      "id": "1c2b5167-f445-4979-9fa3-8fa0ff86806c"
+    }
+  ],
+  "connections": {
+    "Webhook: Consulta LME": {
+      "main": [
+        [
+          {
+            "node": "Worker: Consulta LME",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Worker: Consulta LME": {
+      "main": [
+        [
+          {
+            "node": "Responder: Consulta LME",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook: Pergunta IA": {
+      "main": [
+        [
+          {
+            "node": "Worker: Pergunta IA",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Worker: Pergunta IA": {
+      "main": [
+        [
+          {
+            "node": "Responder: Pergunta IA",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook: Propor baixa": {
+      "main": [
+        [
+          {
+            "node": "Worker: Propor baixa",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Worker: Propor baixa": {
+      "main": [
+        [
+          {
+            "node": "Responder: Propor baixa",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook: Listar propostas": {
+      "main": [
+        [
+          {
+            "node": "Worker: Listar propostas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Worker: Listar propostas": {
+      "main": [
+        [
+          {
+            "node": "Responder: Listar propostas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook: Decidir baixa": {
+      "main": [
+        [
+          {
+            "node": "Worker: Decidir baixa",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Worker: Decidir baixa": {
+      "main": [
+        [
+          {
+            "node": "Responder: Decidir baixa",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook: Auditoria": {
+      "main": [
+        [
+          {
+            "node": "Worker: Auditoria",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Worker: Auditoria": {
+      "main": [
+        [
+          {
+            "node": "Responder: Auditoria",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook: Lote de pacientes": {
+      "main": [
+        [
+          {
+            "node": "Separar CNS",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Separar CNS": {
+      "main": [
+        [
+          {
+            "node": "Worker: Consultar cada CNS",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Worker: Consultar cada CNS": {
+      "main": [
+        [
+          {
+            "node": "Resumo do lote",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Resumo do lote": {
+      "main": [
+        [
+          {
+            "node": "Responder: Lote",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

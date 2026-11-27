@@ -1,0 +1,6 @@
+# Instale o torch CPU antes (Windows sem GPU):
+#   pip install torch --index-url https://download.pytorch.org/whl/cpu
+transformers>=4.44
+peft>=0.12
+accelerate>=0.33
+scikit-learn>=1.3

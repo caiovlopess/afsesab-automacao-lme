@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>Login - Simulador AFSESAB</title>
+<style>
+ body{font-family:Roboto,Arial,sans-serif;background:#0b57a0;display:flex;align-items:center;justify-content:center;height:100vh;margin:0}
+ form{background:#fff;padding:36px 40px;width:360px;box-shadow:0 4px 20px #0005}
+ h1{margin:0 0 4px;color:#0b57a0;font-weight:400} .aviso{font-size:12px;background:#ffb300;padding:4px 8px;margin-bottom:20px}
+ label{display:block;font-size:13px;color:#666;margin-top:14px} input{width:100%;font-size:16px;padding:6px 0;border:none;border-bottom:1px solid #888}
+ button{margin-top:24px;width:100%;background:#0b57a0;color:#fff;border:none;padding:12px;font-size:15px;cursor:pointer}
+ .erro{color:#b71c1c;font-size:14px;margin-top:10px}
+</style></head>
+<body>
+<form method="post" action="/login">
+  <h1>AFSESAB</h1>
+  <div class="aviso">SIMULADOR LOCAL - DADOS FICTÍCIOS</div>
+  <label>Usuário <input name="usuario" id="usuario" autocomplete="username"></label>
+  <label>Senha <input name="senha" id="senha" type="password" autocomplete="current-password"></label>
+  <button type="submit" id="entrar">ENTRAR</button>
+  {% if erro %}<div class="erro">Usuário ou senha inválidos</div>{% endif %}
+</form>
+</body></html>

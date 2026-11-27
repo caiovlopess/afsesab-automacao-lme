@@ -1,1 +1,0 @@
-"""Repositórios (Repository Pattern)."""

@@ -1,0 +1,14 @@
+-- Busca de paciente por CNS (toda consulta do atendente começa aqui)
+CREATE INDEX IF NOT EXISTS pacientes_cns_hash_idx ON app.pacientes (cns_hash)
+CREATE INDEX IF NOT EXISTS pacientes_cpf_hash_idx ON app.pacientes (cpf_hash)
+
+SELECT p.id, p.nome, p.cns_mascarado
+FROM app.pacientes p
+WHERE p.cns_hash = encode(sha256('700000000104729'::bytea), 'hex')
+
+Index Scan using pacientes_cns_hash_idx on pacientes p  (cost=0.42..8.44 rows=1 width=48) (actual time=0.009..0.010 rows=1 loops=1)
+  Index Cond: (cns_hash = 'bbd6ef0623519fdd334f86885ad6fc547694efca6a46fb7b7cebadb1bc0e148b'::text)
+  Buffers: shared hit=4
+Planning Time: 0.045 ms
+Execution Time: 0.016 ms
+-- tempos das 7 execuções (ms): [0.016, 0.016, 0.017, 0.018, 0.02, 0.03, 0.053]

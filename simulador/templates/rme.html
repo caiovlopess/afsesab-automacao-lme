@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>RME {{ lme.apac }} - Simulador</title>
+<style>
+ body{font-family:Arial,sans-serif;font-size:13px;max-width:940px;margin:20px auto}
+ table{width:100%;border-collapse:collapse;margin-bottom:10px} td,th{border:1px solid #000;padding:4px 6px}
+ .preto{background:#000;color:#fff;text-align:center;font-weight:bold;font-size:16px}
+ .cinza{background:#ccc;text-align:center;font-weight:bold}
+ .aviso{background:#ffb300;text-align:center;padding:4px;margin-bottom:8px}
+</style></head>
+<body id="rme">
+<div class="aviso">SIMULADOR LOCAL - DOCUMENTO FICTÍCIO, SEM VALOR</div>
+<table>
+  <tr><td colspan="3" class="preto">COMPONENTE ESPECIALIZADO DA ASSISTÊNCIA FARMACÊUTICA</td></tr>
+  <tr><td colspan="3" class="cinza">RECIBO DE DISPENSAÇÃO DE MEDICAMENTO</td></tr>
+  <tr><td><b>Número da APAC: {{ lme.apac }}</b></td><td colspan="2"><b>Vigência: {{ lme.vig_inicio[8:10] }}/{{ lme.vig_inicio[5:7] }}/{{ lme.vig_inicio[:4] }} a {{ lme.vig_fim[8:10] }}/{{ lme.vig_fim[5:7] }}/{{ lme.vig_fim[:4] }}</b></td></tr>
+  <tr><td colspan="3" class="cinza">IDENTIFICAÇÃO DO PACIENTE</td></tr>
+  <tr><td>Nome do Paciente: {{ lme.nome }}</td><td>CPF: {{ lme.cpf[:3] }}.{{ lme.cpf[3:6] }}.{{ lme.cpf[6:9] }}-{{ lme.cpf[9:] }}</td><td>CNS: {{ lme.cns }}</td></tr>
+  <tr><td colspan="3" class="cinza">IDENTIFICAÇÃO DO ESTABELECIMENTO DE SAÚDE (EXECUTANTE)</td></tr>
+  <tr><td colspan="2">Nome do estabelecimento: {{ unidade }}</td><td>CNES: {{ lme.cnes }}</td></tr>
+  <tr><td colspan="3" class="cinza">Status da LME: {{ lme.status }}</td></tr>
+</table>
+{% for m, linhas in meses.items() %}
+<table>
+  <tr><td colspan="6" class="cinza">{{ m }}º MÊS</td></tr>
+  <tr><th>Medicamento</th><th>Lote</th><th>Vencimento do Lote</th><th>Quantidade autorizada</th><th>Quantidade dispensada</th><th>Data de entrega</th></tr>
+  {% for l in linhas %}
+    {% if l.disp %}
+      {% for d in l.disp %}
+      <tr><td>{{ l.it.medicamento }}</td><td>{{ d.lote or l.it.lote }}</td><td>{{ l.it.lote_venc[8:10] }}/{{ l.it.lote_venc[5:7] }}/{{ l.it.lote_venc[:4] }}</td>
+          <td>{{ l.autorizado }}</td><td>{{ d.quantidade }}</td><td>{{ d.data[8:10] }}/{{ d.data[5:7] }}/{{ d.data[:4] }}</td></tr>
+      {% endfor %}
+    {% else %}
+      <tr><td>{{ l.it.medicamento }}</td><td></td><td></td><td>{{ l.autorizado }}</td><td></td><td></td></tr>
+    {% endif %}
+  {% endfor %}
+</table>
+{% endfor %}
+</body></html>

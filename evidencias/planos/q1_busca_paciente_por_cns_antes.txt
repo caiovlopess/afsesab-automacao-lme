@@ -1,0 +1,16 @@
+-- Busca de paciente por CNS (toda consulta do atendente começa aqui)
+SELECT p.id, p.nome, p.cns_mascarado
+FROM app.pacientes p
+WHERE p.cns_hash = encode(sha256('700000000104729'::bytea), 'hex')
+
+Gather  (cost=1000.00..9186.77 rows=1 width=48) (actual time=0.202..35.988 rows=1 loops=1)
+  Workers Planned: 2
+  Workers Launched: 2
+  Buffers: shared hit=1795 read=5350
+  ->  Parallel Seq Scan on pacientes p  (cost=0.00..8186.67 rows=1 width=48) (actual time=14.180..23.619 rows=0 loops=3)
+        Filter: (cns_hash = 'bbd6ef0623519fdd334f86885ad6fc547694efca6a46fb7b7cebadb1bc0e148b'::text)
+        Rows Removed by Filter: 66667
+        Buffers: shared hit=1795 read=5350
+Planning Time: 0.112 ms
+Execution Time: 36.008 ms
+-- tempos das 7 execuções (ms): [21.449, 22.406, 22.57, 22.809, 23.008, 28.076, 36.008]

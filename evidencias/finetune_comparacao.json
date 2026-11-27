@@ -1,0 +1,273 @@
+{
+  "treino": {
+    "modelo_base": "Qwen/Qwen2.5-0.5B-Instruct",
+    "exemplos": 200,
+    "epocas": 1,
+    "lr": 0.0002,
+    "lora": {
+      "r": 16,
+      "alpha": 32,
+      "alvos": [
+        "q_proj",
+        "k_proj",
+        "v_proj",
+        "o_proj"
+      ]
+    },
+    "dispositivo": "cpu",
+    "tempo_treino_s": 1062,
+    "perda_inicial": 0.0563,
+    "perda_final": 0.0006
+  },
+  "resultados": [
+    {
+      "config": "base",
+      "n": 30,
+      "json_valido_pct": 100.0,
+      "registro_correto_pct": 0.0,
+      "acerto_campos_pct": 54.8,
+      "acerto_por_campo_pct": {
+        "apac": 63.3,
+        "vig_inicio": 96.7,
+        "vig_fim": 96.7,
+        "status": 93.3,
+        "medicamento": 23.3,
+        "autorizado_mes": 3.3,
+        "dispensado_mes": 6.7
+      },
+      "latencia_media_s": 14.07,
+      "tokens_entrada_medio": 342,
+      "tokens_saida_medio": 118,
+      "horas_maquina_por_1000": 3.91,
+      "exemplos": [
+        {
+          "esperado": {
+            "apac": "2926689966002",
+            "vig_inicio": "2027-02-01",
+            "vig_fim": "2027-04-30",
+            "status": "Em Dispensação",
+            "medicamento": "SEVELAMER 800 MG (POR COMPRIMIDO)",
+            "autorizado_mes": [
+              8,
+              8,
+              8
+            ],
+            "dispensado_mes": [
+              8,
+              8,
+              0
+            ]
+          },
+          "obtido": "```json\n{\n  \"apac\": \"G400\",\n  \"vig_inicio\": \"2027-02-01\",\n  \"vig_fim\": \"2027-04-30\",\n  \"status\": \"Em Dispensação\",\n  \"medicamento\": [\"SEVELAMER 800 MG (POR COMPRIMIDO)\"],\n  \"autorizado_mes\": [8],\n  \"dispensado_mes\": [8]\n}\n```"
+        },
+        {
+          "esperado": {
+            "apac": "2926775761783",
+            "vig_inicio": "2026-01-01",
+            "vig_fim": "2026-03-31",
+            "status": "LME Encerrado",
+            "medicamento": "METOTREXATO 2,5 MG (POR COMPRIMIDO)",
+            "autorizado_mes": [
+              1,
+              1,
+              1
+            ],
+            "dispensado_mes": [
+              0,
+              0,
+              0
+            ]
+          },
+          "obtido": "```json\n{\n  \"apac\": \"2926775761783\",\n  \"vig_inicio\": \"2026-01-01\",\n  \"vig_fim\": \"2026-03-31\",\n  \"status\": \"LME Encerrado\",\n  \"medicamento\": \"METOTREXATO 2,5 MG (POR COMPRIMIDO)\",\n  \"autorizado_mes\": [1, 1],\n  \"dispended_mes\": [0, 0]\n}\n```"
+        }
+      ]
+    },
+    {
+      "config": "base + RAG",
+      "n": 30,
+      "json_valido_pct": 100.0,
+      "registro_correto_pct": 46.7,
+      "acerto_campos_pct": 85.7,
+      "acerto_por_campo_pct": {
+        "apac": 100.0,
+        "vig_inicio": 73.3,
+        "vig_fim": 96.7,
+        "status": 100.0,
+        "medicamento": 100.0,
+        "autorizado_mes": 73.3,
+        "dispensado_mes": 56.7
+      },
+      "latencia_media_s": 17.52,
+      "tokens_entrada_medio": 934,
+      "tokens_saida_medio": 126,
+      "horas_maquina_por_1000": 4.87,
+      "exemplos": [
+        {
+          "esperado": {
+            "apac": "2926689966002",
+            "vig_inicio": "2027-02-01",
+            "vig_fim": "2027-04-30",
+            "status": "Em Dispensação",
+            "medicamento": "SEVELAMER 800 MG (POR COMPRIMIDO)",
+            "autorizado_mes": [
+              8,
+              8,
+              8
+            ],
+            "dispensado_mes": [
+              8,
+              8,
+              0
+            ]
+          },
+          "obtido": "```json\n{\n    \"apac\": \"2926689966002\",\n    \"vig_inicio\": \"2027-02-01\",\n    \"vig_fim\": \"2027-04-30\",\n    \"status\": \"Em Dispensação\",\n    \"medicamento\": \"SEVELAMER 800 MG (POR COMPRIMIDO)\",\n    \"autorizado_mes\": [8, 8, 8],\n    \"dispensado_mes\": [8, 8, 0]\n}\n```"
+        },
+        {
+          "esperado": {
+            "apac": "2926775761783",
+            "vig_inicio": "2026-01-01",
+            "vig_fim": "2026-03-31",
+            "status": "LME Encerrado",
+            "medicamento": "METOTREXATO 2,5 MG (POR COMPRIMIDO)",
+            "autorizado_mes": [
+              1,
+              1,
+              1
+            ],
+            "dispensado_mes": [
+              0,
+              0,
+              0
+            ]
+          },
+          "obtido": "```json\n{\n  \"apac\": \"2926775761783\",\n  \"vig_inicio\": \"2026-01-01\",\n  \"vig_fim\": \"2026-03-31\",\n  \"status\": \"LME Encerrado\",\n  \"medicamento\": \"METOTREXATO 2,5 MG (POR COMPRIMIDO)\",\n  \"autorizado_mes\": [1, 1, 1],\n  \"dispensado_mes\": [0, 0, 0]\n}\n```"
+        }
+      ]
+    },
+    {
+      "config": "ajustado (LoRA)",
+      "n": 30,
+      "json_valido_pct": 100.0,
+      "registro_correto_pct": 96.7,
+      "acerto_campos_pct": 99.0,
+      "acerto_por_campo_pct": {
+        "apac": 100.0,
+        "vig_inicio": 100.0,
+        "vig_fim": 100.0,
+        "status": 100.0,
+        "medicamento": 100.0,
+        "autorizado_mes": 96.7,
+        "dispensado_mes": 96.7
+      },
+      "latencia_media_s": 14.66,
+      "tokens_entrada_medio": 342,
+      "tokens_saida_medio": 115,
+      "horas_maquina_por_1000": 4.07,
+      "exemplos": [
+        {
+          "esperado": {
+            "apac": "2926689966002",
+            "vig_inicio": "2027-02-01",
+            "vig_fim": "2027-04-30",
+            "status": "Em Dispensação",
+            "medicamento": "SEVELAMER 800 MG (POR COMPRIMIDO)",
+            "autorizado_mes": [
+              8,
+              8,
+              8
+            ],
+            "dispensado_mes": [
+              8,
+              8,
+              0
+            ]
+          },
+          "obtido": "{\"apac\": \"2926689966002\", \"vig_inicio\": \"2027-02-01\", \"vig_fim\": \"2027-04-30\", \"status\": \"Em Dispensação\", \"medicamento\": \"SEVELAMER 800 MG (POR COMPRIMIDO)\", \"autorizado_mes\": [8, 8, 8], \"dispensado_mes\": [8, 8, 0]}"
+        },
+        {
+          "esperado": {
+            "apac": "2926775761783",
+            "vig_inicio": "2026-01-01",
+            "vig_fim": "2026-03-31",
+            "status": "LME Encerrado",
+            "medicamento": "METOTREXATO 2,5 MG (POR COMPRIMIDO)",
+            "autorizado_mes": [
+              1,
+              1,
+              1
+            ],
+            "dispensado_mes": [
+              0,
+              0,
+              0
+            ]
+          },
+          "obtido": "{\"apac\": \"2926775761783\", \"vig_inicio\": \"2026-01-01\", \"vig_fim\": \"2026-03-31\", \"status\": \"LME Encerrado\", \"medicamento\": \"METOTREXATO 2,5 MG (POR COMPRIMIDO)\", \"autorizado_mes\": [1, 1, 1], \"dispensado_mes\": [0, 0, 0]}"
+        }
+      ]
+    },
+    {
+      "config": "ajustado + RAG",
+      "n": 30,
+      "json_valido_pct": 100.0,
+      "registro_correto_pct": 66.7,
+      "acerto_campos_pct": 92.9,
+      "acerto_por_campo_pct": {
+        "apac": 100.0,
+        "vig_inicio": 73.3,
+        "vig_fim": 80.0,
+        "status": 100.0,
+        "medicamento": 100.0,
+        "autorizado_mes": 100.0,
+        "dispensado_mes": 96.7
+      },
+      "latencia_media_s": 17.3,
+      "tokens_entrada_medio": 934,
+      "tokens_saida_medio": 115,
+      "horas_maquina_por_1000": 4.81,
+      "exemplos": [
+        {
+          "esperado": {
+            "apac": "2926689966002",
+            "vig_inicio": "2027-02-01",
+            "vig_fim": "2027-04-30",
+            "status": "Em Dispensação",
+            "medicamento": "SEVELAMER 800 MG (POR COMPRIMIDO)",
+            "autorizado_mes": [
+              8,
+              8,
+              8
+            ],
+            "dispensado_mes": [
+              8,
+              8,
+              0
+            ]
+          },
+          "obtido": "{\"apac\": \"2926689966002\", \"vig_inicio\": \"2027-02-01\", \"vig_fim\": \"2027-04-30\", \"status\": \"Em Dispensação\", \"medicamento\": \"SEVELAMER 800 MG (POR COMPRIMIDO)\", \"autorizado_mes\": [8, 8, 8], \"dispensado_mes\": [8, 8, 0]}"
+        },
+        {
+          "esperado": {
+            "apac": "2926775761783",
+            "vig_inicio": "2026-01-01",
+            "vig_fim": "2026-03-31",
+            "status": "LME Encerrado",
+            "medicamento": "METOTREXATO 2,5 MG (POR COMPRIMIDO)",
+            "autorizado_mes": [
+              1,
+              1,
+              1
+            ],
+            "dispensado_mes": [
+              0,
+              0,
+              0
+            ]
+          },
+          "obtido": "{\"apac\": \"2926775761783\", \"vig_inicio\": \"2026-01-01\", \"vig_fim\": \"2026-03-31\", \"status\": \"LME Encerrado\", \"medicamento\": \"METOTREXATO 2,5 MG (POR COMPRIMIDO)\", \"autorizado_mes\": [1, 1, 1], \"dispensado_mes\": [0, 0, 0]}"
+        }
+      ]
+    }
+  ],
+  "dispositivo": "cpu"
+}

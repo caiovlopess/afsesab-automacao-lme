@@ -1,0 +1,13 @@
+== propor (u_ana)
+Proposta #4 criada: 2x RISPERIDONA 1,0 MG/ML SOLUÇÃO ORAL (POR FRASCO DE 30 ML) (mês 2) - aguardando farmacêutico
+== propor de novo (u_ana)
+Sem proposta para RISPERIDONA 1,0 MG/ML SOLUÇÃO ORAL (POR FRASCO DE 30 ML): já existe proposta #4 em aberto
+== u_ana tenta aprovar a proposta 4
+[NEGADO] Negado pelo banco: permission denied for table propostas_baixa
+== alguém tenta aprovar como u_carla com token errado
+[NEGADO] Usuário 'u_carla' não autenticado
+== u_carla aprova a proposta 4
+Proposta #4: aprovada por u_carla
+Baixa feita no sistema: Dispensação realizada com sucesso. Protocolo nº 211
+== propostas (u_carla)
+#4    executada  2x RISPERIDONA 1,0 MG/ML SOLUÇÃO ORAL (POR FRASC mês 2 | propôs u_ana | decidiu u_carla | protocolo 211

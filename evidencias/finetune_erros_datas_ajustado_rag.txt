@@ -1,0 +1,5 @@
+vig_inicio esperado 2026-08-01 obtido 2026-08-28 exemplo_recuperado 2025-03-01 
+vig_inicio esperado 2027-10-01 obtido 2027-10-28 exemplo_recuperado 2026-02-01 
+vig_fim esperado 2027-12-31 obtido 2027-12-09 exemplo_recuperado 2026-04-30 
+vig_fim esperado 2025-07-31 obtido 2027-12-28 exemplo_recuperado 2025-07-31 
+fim
